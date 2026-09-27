@@ -12,7 +12,7 @@ Ela foi criada para quem deseja **controle total**, **zero dependências** e **n
 * Captura de parâmetros diretamente via regex
 * Paradigma **funcional** (callbacks)
 * Suporte a **PHP 8.4+**
-* Compatível com servidor embutido (`php -S`)
+* Compatível com servidor embutido
 * Extração de partes da URL
 * Tratamento simples de **404**
 * Zero dependências
@@ -25,7 +25,7 @@ Ela foi criada para quem deseja **controle total**, **zero dependências** e **n
 ### Via Composer
 
 ```bash
-composer require bluice/miphantroute
+composer require profmugomes/miphantroute
 ```
 
 ### Manual
@@ -35,6 +35,14 @@ Copie o arquivo `MiPhantRoute.php` para seu projeto e faça a inclusão via auto
 ---
 
 ## 🚀 Uso básico
+
+Adicione a configuração `pcre.jit` ao php.ini ou faça a configuração diretamente do seu arquivo PHP, para desativar o JIT (Just-In-Time) do PCRE, evitando problemas relacionados à alocação de memória durante a execução de expressões regulares.
+
+```ini
+ini_set('pcre.jit', 0);
+```
+
+Agora, para trabalhar com o MiPhantRoute, siga as instruções abaixo:
 
 ```php
 use MiPhantRoute\MiPhantRoute;
@@ -197,18 +205,40 @@ $route->getError(function () {
 
 ## 👤 Autor
 
-**Murilo Gomes Julio**
+**Murilo Gomes**
 
-🔗 [https://www.bluice.com.br](https://www.bluice.com.br)
+🔗 [https://www.profmugomes.com.br](https://www.profmugomes.com.br)
 
-📺 [https://youtube.com/@bluiceoficial](https://youtube.com/@bluiceoficial)
+📺 [https://youtube.com/@profmugomes](https://youtube.com/@profmugomes)
 
 ---
 
-## 📜 License
+## 🤝 Support
 
-Copyright (c) 2025-2026 Murilo Gomes Julio
+* GitHub Sponsors: [https://github.com/sponsors/profmugomes](https://github.com/sponsors/profmugomes)
 
-Licensed under the [MIT](https://github.com/bluiceoficial/miphantroute/blob/main/LICENSE).
+## License
 
-All contributions to the MiPhantRoute are subject to this license.
+Copyright (c) 2025-2026 Murilo Gomes <profmugomes.com.br>. All Rights Reserved.
+
+This project is licensed under the PolyForm Perimeter License 1.0.1.
+
+### Summary
+
+This software is available for commercial and noncommercial use, subject to the terms of the PolyForm Perimeter License 1.0.1.
+
+You may:
+
+* ✔ Use the software for commercial and noncommercial purposes.
+* ✔ Inspect and study the source code.
+* ✔ Modify the software.
+* ✔ Create derivative works based on the software.
+* ✔ Redistribute the software and permitted modifications.
+
+You may not:
+
+* ✖ Provide a product that competes with the software.
+
+See the full license terms at LICENSE.md.
+
+This summary is provided for convenience only and does not replace or modify the full license terms.

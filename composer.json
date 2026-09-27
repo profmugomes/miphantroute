@@ -1,17 +1,20 @@
 {
-  "name": "bluice/miphantroute",
-  "version": "3.0.1",
+  "name": "profmugomes/miphantroute",
+  "version": "4.0.0",
   "description": "Biblioteca para trabalhar com rotas de uma forma mais fácil.",
+  "type": "library",
   "authors": [
     {
       "name": "Murilo Gomes",
-      "email": "comercial@bluice.com.br"
+      "email": "profmugomes@gmail.com",
+      "homepage": "https://www.profmugomes.com.br"
     }
   ],
+  "license": "proprietary",
   "_comment": [
-    "Copyright (C) 2025-2026 Murilo Gomes Julio"
+    "PolyForm Perimeter License 1.0.1",
+    "Copyright (C) 2025-2026 Murilo Gomes <profmugomes.com.br>. All Rights Reserved."
   ],
-  "license": "MIT",
   "autoload": {
     "psr-4": {
       "MiPhantRoute\\": "src/"
