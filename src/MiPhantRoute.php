@@ -1,8 +1,10 @@
 <?php
-// Copyright (C) 2025-2026 Murilo Gomes Julio
-// SPDX-License-Identifier: MIT
+// Copyright (c) 2025-2026 Murilo Gomes <profmugomes.com.br>. All Rights Reserved. (https://profmugomes.com.br)
 
-// Site: https://www.bluice.com.br
+// Licensed under the PolyForm Perimeter License 1.0.1.
+// See LICENSE.md for details.
+
+declare(strict_types=1);
 
 namespace MiPhantRoute;
 
@@ -12,37 +14,17 @@ class MiPhantRoute
     private bool $encontrado = false;
     private bool $error404 = true;
 
-    public function __construct($cliServer = false)
+    public function __construct()
     {
-        $sRequestURI = getenv('REQUEST_URI');
-        if ($cliServer) {
-            $sRequestURI = $_SERVER['REQUEST_URI'];
-        }
-        if (version_compare(PHP_VERSION, '8.5.0', '>=')) {
-            $uri = new \Uri\Rfc3986\Uri($sRequestURI);
-            $sURLs = rtrim($uri->getPath(), '/');
-        } else {
-            $sURLs = rtrim(parse_url($this->CleanDB($sRequestURI), PHP_URL_PATH), '/');
-        }
+        $sRequestURI = $_SERVER['REQUEST_URI'];
+        $sURLs = rtrim(parse_url($sRequestURI, PHP_URL_PATH), '/');
+
         if (empty($sURLs)) {
             $sURLs = '/';
         }
 
         $sURLParts = array_values(array_filter(explode('/', $sURLs)));
         $this->sURLs = [$sURLs, $sURLParts];
-    }
-
-    private function CleanDB(?string $value): ?string
-    {
-        if (is_null($value)) {
-            $txt = '';
-        } else {
-            $txt = trim($value);
-            $txt = strip_tags($txt);
-            $txt = addslashes($txt);
-        }
-
-        return $txt;
     }
 
     public function getArrayURLs(): array
@@ -86,10 +68,8 @@ class MiPhantRoute
         return end($this->sURLs[1]);
     }
 
-    /**
-     * Aplica conceito do paradigma funcional
-     */
-    public function getPart(string $name, callable $function)
+    // Aplica conceito do paradigma funcional
+    public function getPart(string $name, callable $function):void
     {
         if (!$this->encontrado) {
             $sURL = (empty($this->getFullURL())) ? '/' : sprintf('/%s', $this->getFullURL());
@@ -103,7 +83,7 @@ class MiPhantRoute
         }
     }
 
-    public function getError(callable $function)
+    public function getError(callable $function):void
     {
         if ($this->error404) {
             $function();
