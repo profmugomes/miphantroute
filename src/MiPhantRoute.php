@@ -124,7 +124,7 @@ class MiPhantRoute
     {
         $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
         $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-        echo $path;
+
         http_response_code(200);
         $route_found = false;
                 
@@ -235,11 +235,11 @@ class MiPhantRoute
             if (is_callable(self::$s404Handler)) {
                 (self::$s404Handler)();
             } else {
-                $errorView = dirname(__FILE__, 2) . '/app/views/errors/404.php';
+                $errorView = self::$sPathDefault . '/Views/Errors/404.php';
                 if (file_exists($errorView)) {
                     require($errorView);
                 } else {
-                    echo "404 - Página não encontrada.";
+                    echo '404 - Página não encontrada.';
                 }
             }
         }
