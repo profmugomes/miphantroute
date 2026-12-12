@@ -1,92 +1,247 @@
 <?php
-// Copyright (c) 2025-2026 Murilo Gomes <profmugomes.com.br>. All Rights Reserved. (https://profmugomes.com.br)
+// Copyright (c) 2025-2026 Murilo Gomes <profmugomes.com.br>. All Rights Reserved.
 
 // Licensed under the PolyForm Perimeter License 1.0.1.
 // See LICENSE.md for details.
-
-declare(strict_types=1);
 
 namespace MiPhantRoute;
 
 class MiPhantRoute
 {
-    private array $sURLs = [];
-    private bool $encontrado = false;
-    private bool $error404 = true;
-
-    public function __construct()
+    private static string $sCurrentSubNamespace = '';
+    private static string $sCurrentURLPrefix = '';
+    
+    private static mixed $s404Handler = null;
+    
+    private static array $sRoutes = [];
+    private static array $sCurrentMiddleware = [];
+    private static array $sMiddlewareRegistry = [];
+    private static array $sNamedRoutes = [];
+    
+    private static string $sNamespace = '';
+    private static string $sPathDefault = '';
+    
+    public static function Load(string $namespace, string $pathDefault)
     {
-        $sRequestURI = $_SERVER['REQUEST_URI'];
-        $sURLs = rtrim(parse_url($sRequestURI, PHP_URL_PATH), '/');
-
-        if (empty($sURLs)) {
-            $sURLs = '/';
+        self::$sNamespace = $namespace;
+        self::$sPathDefault = $pathDefault;
+    }
+    
+    public static function routeMiddleware(string $name, callable $handler): void
+    {
+        self::$sMiddlewareRegistry[$name] = $handler;
+    }
+    
+    public static function routeGroup(string $url_prefix, string $sub_namespace, callable $callback, array $middleware = []): void
+    {
+        $previous_sub = self::$sCurrentSubNamespace;
+        $previous_prefix = self::$sCurrentURLPrefix;
+        $previous_middleware = self::$sCurrentMiddleware;
+        
+        $trimmed = trim($sub_namespace, '\\');
+        self::$sCurrentSubNamespace = $trimmed !== '' ? $trimmed . '\\' : '';
+        
+        $url_prefix = '/' . trim($url_prefix, '/');
+        self::$sCurrentURLPrefix = $previous_prefix . ($url_prefix === '/' ? '' : $url_prefix);
+        self::$sCurrentMiddleware = array_merge($previous_middleware, $middleware);
+        
+        $callback();
+        
+        self::$sCurrentSubNamespace = $previous_sub;
+        self::$sCurrentURLPrefix = $previous_prefix;
+        self::$sCurrentMiddleware = $previous_middleware;
+    }
+    
+    private static function addRoute(string $method, string $path, string|callable $handler, string $name = '', array $middleware = []) {
+        $full_path = self::$sCurrentURLPrefix . '/' . trim($path, '/');
+        $full_path = $full_path === '/' ? '/' : rtrim($full_path, '/');
+        
+        self::$sRoutes[$method][$full_path] = [
+            'handler'       => $handler,
+            'sub_namespace' =>self::$sCurrentSubNamespace,
+            'middleware'    => array_merge(self::$sCurrentMiddleware, $middleware),
+        ];
+        
+        if ($name) {
+            self::$sNamedRoutes[$name] = $full_path;
         }
-
-        $sURLParts = array_values(array_filter(explode('/', $sURLs)));
-        $this->sURLs = [$sURLs, $sURLParts];
     }
-
-    public function getArrayURLs(): array
+    
+    public static function routeGET(string $path, string|callable $handler, string $name = '', array $middleware = []): void
     {
-        return $this->sURLs[1];
+        self::addRoute('GET', $path, $handler, $name, $middleware);
     }
-
-    public function getFullURL(): string
+    
+    public static function routePOST(string $path, string|callable $handler, string $name = '', array $middleware = []): void
     {
-        return implode('/', $this->sURLs[1]);
+        self::addRoute('POST', $path, $handler, $name, $middleware);
     }
-
-    public function checkURL(string $name): bool
+    
+    public static function routePUT(string $path, string|callable $handler, string $name = '', array $middleware = []): void
     {
-        if (preg_match('#^' . $name . '$#iu', $this->sURLs[0], $matches)) {
-            $retorno = true;
-        } else {
-            $retorno = false;
+        self::addRoute('PUT', $path, $handler, $name, $middleware);
+    }
+    
+    public static function routePATCH(string $path, string|callable $handler, string $name = '', array $middleware = []): void
+    {
+        self::addRoute('PATCH', $path, $handler, $name, $middleware);
+    }
+    
+    public static function routeDELETE(string $path, string|callable $handler, string $name = '', array $middleware = []): void
+    {
+        self::addRoute('DELETE', $path, $handler, $name, $middleware);
+    }
+    
+    public static function route404(mixed $function): void
+    {
+        self::$s404Handler = $function;
+    }
+    
+    public static function route(string $name, array $params = []): string
+    {
+        if (!isset(self::$sNamedRoutes[$name])) {
+            trigger_error("Rota com o nome '{$name}' não foi encontrada.", E_USER_WARNING);
+            return '#';
         }
-
-        return $retorno;
-    }
-
-    public function getURL(int $number): string
-    {
-        return empty($this->sURLs[1][$number]) ? '' : $this->sURLs[1][$number];
-    }
-
-    public function getFirstURL(): string
-    {
-        return empty($this->sURLs[1][0]) ? '' : $this->sURLs[1][0];
-    }
-
-    public function getPenultimateURL(): string
-    {
-        return empty($this->sURLs[1][count($this->sURLs[1]) - 2]) ? '' : $this->sURLs[1][count($this->sURLs[1]) - 2];
-    }
-
-    public function getLastURL(): string
-    {
-        return end($this->sURLs[1]);
-    }
-
-    // Aplica conceito do paradigma funcional
-    public function getPart(string $name, callable $function):void
-    {
-        if (!$this->encontrado) {
-            $sURL = (empty($this->getFullURL())) ? '/' : sprintf('/%s', $this->getFullURL());
-
-            if (preg_match('#^' . $name . '$#iu', $sURL, $matches)) {
-                array_shift($matches);
-                call_user_func_array($function, $matches);
-                $this->error404 = false;
-                $this->encontrado = true;
+        
+        $path = self::$sNamedRoutes[$name];
+        
+        foreach ($params as $key => $value) {
+            if (strpos($path, "{{$key}}") !== false) {
+                $path = str_replace("{{$key}}", $value, $path);
+                unset($params[$key]);
             }
         }
+        
+        if (!empty($params)) {
+            $path .= '?' . http_build_query($params);
+        }
+        
+        return $path;
     }
-
-    public function getError(callable $function):void
+    
+    public static function dispatchRoute(): void
     {
-        if ($this->error404) {
-            $function();
+        $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+        echo $path;
+        http_response_code(200);
+        $route_found = false;
+                
+        if (isset(self::$sRoutes[$method])) {
+            foreach (self::$sRoutes[$method] as $registered_path => $route_data) {
+                $pattern = preg_replace_callback('/\{([a-zA-Z0-9_]+)(?::([^}]+))?\}/', function ($m) {
+                    return isset($m[2]) ? '(' . $m[2] . ')' : '([^/]+)';
+                }, $registered_path);
+                
+                $pattern = '#^' . $pattern . '/?$#';
+                
+                if (preg_match($pattern, $path, $matches)) {
+                    array_shift($matches);
+                    
+                    $handler_entry = $route_data['handler'];
+                    $sub_ns        = $route_data['sub_namespace'];
+                    
+                    if (is_callable($handler_entry)) {
+                        $middleware_list = $route_data['middleware'] ?? [];
+                        $callable = $handler_entry;
+                        
+                        if (!empty($middleware_list)) {
+                            $next = function () use ($callable, $matches, &$route_found) {
+                                $callable(...$matches);
+                                $route_found = true;
+                            };
+                            for ($i = count($middleware_list) - 1; $i >= 0; $i--) {
+                                $name = $middleware_list[$i];
+                                $param = null;
+                                if (str_contains($name, ':')) {
+                                    [$name, $param] = explode(':', $name, 2);
+                                }
+                                $current = $next;
+                                if (!isset(self::$sMiddlewareRegistry[$name])) {
+                                    error_log("Erro: Middleware '{$name}' não registrado.");
+                                    continue;
+                                }
+                                $mw = self::$sMiddlewareRegistry[$name];
+                                $next = function () use ($mw, $current, $param) {
+                                    $mw($current, $param);
+                                };
+                            }
+                            $next();
+                        } else {
+                            $callable(...$matches);
+                            $route_found = true;
+                        }
+                        break;
+                    }
+                    
+                    if (strpos($handler_entry, '@') === false) {
+                        error_log("Erro: Formato de rota inválido. Use 'controllers/pasta/arquivoController@funcao'.");
+                    }
+                    
+                    list($controller_path, $function_name) = explode('@', $handler_entry);
+                    
+                    $sub_folder = !empty($sub_ns) ? str_replace('\\', '/', $sub_ns) : '';
+                    $file_path = self::$sPathDefault . '/Controllers/' . $sub_folder . $controller_path . '.php';
+                    
+                    if (file_exists($file_path)) {
+                        require($file_path);
+                    } else {
+                        error_log("Erro: O arquivo de controller '{$file_path}' não foi encontrado.");
+                    }
+                    
+                    $formatted_ns = str_replace('/', '\\', $controller_path);
+                    $full_function = '\\' . self::$sNamespace . '\\' . $sub_ns . $formatted_ns . '\\' . $function_name;
+                    
+                    if (function_exists($full_function)) {
+                        $middleware_list = $route_data['middleware'] ?? [];
+                        
+                        if (!empty($middleware_list)) {
+                            $next = function () use ($full_function, $matches, &$route_found) {
+                                $full_function(...$matches);
+                                $route_found = true;
+                            };
+                            for ($i = count($middleware_list) - 1; $i >= 0; $i--) {
+                                $name = $middleware_list[$i];
+                                $param = null;
+                                if (str_contains($name, ':')) {
+                                    [$name, $param] = explode(':', $name, 2);
+                                }
+                                $current = $next;
+                                if (!isset(self::$sMiddlewareRegistry[$name])) {
+                                    error_log("Erro: Middleware '{$name}' não registrado.");
+                                    continue;
+                                }
+                                $mw = self::$sMiddlewareRegistry[$name];
+                                $next = function () use ($mw, $current, $param) {
+                                    $mw($current, $param);
+                                };
+                            }
+                            $next();
+                        } else {
+                            $full_function(...$matches);
+                            $route_found = true;
+                        }
+                    } else {
+                        error_log("Erro: A função '{$function_name}' não existe dentro do namespace '{$full_function}'.");
+                    }
+                    break;
+                }
+            }
+        }
+        
+        if (!$route_found) {
+            http_response_code(404);
+            if (is_callable(self::$s404Handler)) {
+                (self::$s404Handler)();
+            } else {
+                $errorView = dirname(__FILE__, 2) . '/app/views/errors/404.php';
+                if (file_exists($errorView)) {
+                    require($errorView);
+                } else {
+                    echo "404 - Página não encontrada.";
+                }
+            }
         }
     }
 }
