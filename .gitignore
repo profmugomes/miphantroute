@@ -2,3 +2,6 @@
 vendor/
 exemplo/
 test/
+
+# files
+composer.lock
