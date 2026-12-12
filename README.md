@@ -1,9 +1,5 @@
 # MiPhantRoute
 
-![Status](https://img.shields.io/badge/status-arquivado--archived-red.svg)
-
-> **Aviso importante:** Está biblioteca foi **oficialmente arquivado** e não receberá mais atualizações, correções de bugs ou suporte para novas versões.
-
 **MiPhantRoute** é uma biblioteca **leve, minimalista e funcional em PHP** para **roteamento baseado em URL com suporte nativo a Expressões Regulares (Regex)**.
 
 Ela foi criada para quem deseja **controle total**, **zero dependências** e **nenhuma abstração excessiva**, sendo ideal para todo tipo de projeto.
@@ -14,7 +10,7 @@ Ela foi criada para quem deseja **controle total**, **zero dependências** e **n
 
 * Roteamento por URL com **Regex**
 * Captura de parâmetros diretamente via regex
-* Paradigma **funcional** (callbacks)
+* Conceito **funcional** (callbacks)
 * Suporte a **PHP 8.4+**
 * Compatível com servidor embutido
 * Extração de partes da URL
@@ -51,20 +47,10 @@ Agora, para trabalhar com o MiPhantRoute, siga as instruções abaixo:
 ```php
 use MiPhantRoute\MiPhantRoute;
 
-$route = new MiPhantRoute();
+MiPhantRoute::Load('Controllers', __DIR__ . '/app');
 
-$route->getPart('/', function () {
-    echo 'Página inicial';
-});
-
-$route->getPart('/contato', function () {
-    echo 'Página de contato';
-});
-
-$route->getError(function () {
-    http_response_code(404);
-    echo '404 - Página não encontrada';
-});
+MiPhantRoute::routeGET('/', 'home@index','home');
+MiPhantRoute::routeGET('/contato', 'contato@index','contato');
 ```
 
 ---
@@ -95,9 +81,7 @@ O método `getPart()` aceita **expressões regulares completas**, permitindo cap
 ### Exemplo simples
 
 ```php
-$route->getPart('/blog', function () {
-    echo 'Página do blog';
-});
+MiPhantRoute::routeGET('/blog', 'blog@index', 'blog');
 ```
 
 ---
@@ -105,9 +89,7 @@ $route->getPart('/blog', function () {
 ### 📌 Captura de parâmetros
 
 ```php
-$route->getPart('/blog/post/([0-9]+)', function ($id) {
-    echo "Post ID: {$id}";
-});
+MiPhantRoute::routeGET('/blog/post/([0-9]+)', 'post@index', 'post');
 ```
 
 URL acessada:
@@ -127,9 +109,7 @@ Post ID: 42
 ### 📌 Múltiplos parâmetros
 
 ```php
-$route->getPart('/user/([a-z]+)/([0-9]+)', function ($username, $id) {
-    echo "Usuário: {$username} | ID: {$id}";
-});
+MiPhantRoute::routeURL('/user/([a-z]+)/([0-9]+)', 'user@index', 'user');
 ```
 
 URL:
@@ -142,10 +122,16 @@ URL:
 
 ## 📖 Métodos auxiliares
 
+```php
+use MiPhantRoute\MiPhantParts;
+
+MiPhantParts::Load();
+```
+
 ### `getArrayURLs(): array`
 
 ```php
-$route->getArrayURLs();
+MiPhantParts::getArrayURLs();
 // ['blog', 'post', '123']
 ```
 
@@ -154,7 +140,7 @@ $route->getArrayURLs();
 ### `getFullURL(): string`
 
 ```php
-$route->getFullURL();
+MiPhantParts::getFullURL();
 // blog/post/123
 ```
 
@@ -163,9 +149,9 @@ $route->getFullURL();
 ### `getURL(int $index): string`
 
 ```php
-$route->getURL(0); // blog
-$route->getURL(1); // post
-$route->getURL(2); // 123
+MiPhantParts::getURL(0); // blog
+MiPhantParts::getURL(1); // post
+MiPhantParts::getURL(2); // 123
 ```
 
 ---
@@ -173,7 +159,7 @@ $route->getURL(2); // 123
 ### `getFirstURL(): string`
 
 ```php
-$route->getFirstURL(); // blog
+MiPhantParts::getFirstURL(); // blog
 ```
 
 ---
@@ -181,7 +167,7 @@ $route->getFirstURL(); // blog
 ### `getPenultimateURL(): string`
 
 ```php
-$route->getPenultimateURL(); // post
+MiPhantParts::getPenultimateURL(); // post
 ```
 
 ---
@@ -189,20 +175,7 @@ $route->getPenultimateURL(); // post
 ### `getLastURL(): string`
 
 ```php
-$route->getLastURL(); // 123
-```
-
----
-
-## ❌ Tratamento de erro 404
-
-Se nenhuma rota corresponder, o callback definido em `getError()` será executado:
-
-```php
-$route->getError(function () {
-    http_response_code(404);
-    echo 'Página não encontrada';
-});
+MiPhantParts::getLastURL(); // 123
 ```
 
 ---
